@@ -5,7 +5,6 @@ import {
   Plugin,
   PluginSettingTab,
   Setting,
-  setIcon,
   type App,
   type TFile,
 } from "obsidian";
@@ -128,16 +127,56 @@ class HeadingPreviewModal extends Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("hn-modal");
-    this.modalEl.setAttribute("aria-labelledby", "hn-preview-title");
 
-    this.renderHeader();
-    this.renderStats();
-    if (this.result.removedDuplicateTitle) this.renderRemovalNotice();
-    this.renderChanges();
-    this.renderFooter();
+    contentEl.createEl("h2", { text: "整理标题层级" });
+    contentEl.createEl("p", {
+      cls: "hn-file",
+      text: `笔记：${this.file.basename}.md`,
+    });
+
+    const summary: string[] = [];
+    if (this.result.removedDuplicateTitle) summary.push("移除重复标题 1 处");
+    if (this.result.shiftedHeadingCount > 0) {
+      summary.push(`调整层级 ${this.result.shiftedHeadingCount} 处`);
+    }
+    summary.push(`保留标题 ${this.result.headingCount} 个`);
+    contentEl.createEl("p", {
+      cls: "hn-summary",
+      text: summary.join("，") + "。",
+    });
+
+    const list = contentEl.createDiv({ cls: "hn-change-list" });
+    const visibleChanges = this.result.changes.slice(0, 20);
+    for (const change of visibleChanges) this.renderChange(list, change);
+    if (this.result.changes.length > visibleChanges.length) {
+      contentEl.createEl("p", {
+        cls: "hn-more",
+        text: `另有 ${this.result.changes.length - visibleChanges.length} 处变更未展开，确认后仍会应用。`,
+      });
+    }
+
+    contentEl.createEl("p", {
+      cls: "hn-note",
+      text: "仅调整标题层级，不改动文字、编号与正文；一次撤销即可恢复。",
+    });
+
+    const actions = contentEl.createDiv({ cls: "hn-actions" });
+    this.cancelButton = actions.createEl("button", {
+      text: "取消",
+      cls: "hn-cancel-button",
+      attr: { type: "button" },
+    });
+    this.cancelButton.addEventListener("click", () => this.close());
+
+    this.applyButton = actions.createEl("button", {
+      text: "确认整理",
+      cls: "mod-cta",
+      attr: { type: "button", "aria-keyshortcuts": "Enter" },
+    });
+    this.applyButton.addEventListener("click", () => this.applyChanges());
 
     this.modalEl.addEventListener("keydown", this.handleModalKeydown, true);
-    this.applyButton?.focus({ preventScroll: true });
+    this.applyButton.focus({ preventScroll: true });
   }
 
   onClose(): void {
@@ -147,171 +186,16 @@ class HeadingPreviewModal extends Modal {
     this.cancelButton = undefined;
   }
 
-  private renderHeader(): void {
-    const header = this.contentEl.createDiv({ cls: "hn-header" });
-    const headingRow = header.createDiv({ cls: "hn-heading-row" });
-    const icon = headingRow.createDiv({ cls: "hn-app-icon" });
-    setIcon(icon, "heading");
-
-    const heading = headingRow.createDiv({ cls: "hn-heading-copy" });
-    heading.createEl("p", {
-      cls: "hn-eyebrow",
-      text: "HEADING NORMALIZER",
-    });
-    heading.createEl("h2", {
-      text: "整理标题层级",
-      attr: { id: "hn-preview-title" },
-    });
-    heading.createEl("p", {
-      cls: "hn-subtitle",
-      text: "理顺结构，保留每一个字。",
-    });
-
-    const file = header.createDiv({ cls: "hn-file" });
-    const fileIcon = file.createSpan({ cls: "hn-file-icon" });
-    setIcon(fileIcon, "file-text");
-    file.createSpan({ cls: "hn-file-name", text: this.file.basename });
-    file.createSpan({ cls: "hn-file-extension", text: ".md" });
-  }
-
-  private renderStats(): void {
-    const stats = this.contentEl.createDiv({ cls: "hn-stats" });
-    const items = [
-      {
-        label: "调整层级",
-        value: this.result.shiftedHeadingCount,
-        cls: "is-accent",
-      },
-      {
-        label: "移除标题",
-        value: this.result.removedDuplicateTitle ? 1 : 0,
-        cls: this.result.removedDuplicateTitle ? "is-warning" : "",
-      },
-      { label: "保留标题", value: this.result.headingCount, cls: "" },
-    ];
-
-    for (const item of items) {
-      const stat = stats.createDiv({ cls: `hn-stat ${item.cls}`.trim() });
-      stat.createSpan({ cls: "hn-stat-value", text: String(item.value) });
-      stat.createSpan({ cls: "hn-stat-label", text: item.label });
-    }
-  }
-
-  private renderRemovalNotice(): void {
-    const notice = this.contentEl.createDiv({ cls: "hn-removal-notice" });
-    const icon = notice.createSpan({ cls: "hn-notice-icon" });
-    setIcon(icon, "alert-triangle");
-    const copy = notice.createDiv();
-    copy.createEl("strong", { text: "将移除重复的文档标题" });
-    copy.createEl("p", {
-      text: "该标题与文件名相同，且位于正文开头；其余内容不会被删除。",
-    });
-  }
-
-  private renderChanges(): void {
-    const section = this.contentEl.createDiv({ cls: "hn-preview-section" });
-    const sectionHeader = section.createDiv({ cls: "hn-section-header" });
-    sectionHeader.createEl("h3", { text: "变更明细" });
-    sectionHeader.createSpan({
-      cls: "hn-count-badge",
-      text: `${this.result.changes.length} 处`,
-    });
-
-    const list = section.createDiv({
-      cls: "hn-change-list",
-      attr: { role: "list", "aria-label": "标题变更预览" },
-    });
-    const visibleChanges = this.result.changes.slice(0, 40);
-    for (const change of visibleChanges) this.renderChange(list, change);
-
-    if (this.result.changes.length > visibleChanges.length) {
-      section.createEl("p", {
-        cls: "hn-overflow-note",
-        text: `为保持预览流畅，另有 ${this.result.changes.length - visibleChanges.length} 处变更未展开；确认后仍会一并应用。`,
-      });
-    }
-  }
-
   private renderChange(container: HTMLElement, change: HeadingChange): void {
     const removed = change.kind === "remove-duplicate-title";
-    const row = container.createDiv({
-      cls: `hn-change ${removed ? "is-removed" : "is-shifted"}`,
-      attr: { role: "listitem" },
+    const row = container.createDiv({ cls: "hn-change" });
+    row.createSpan({ cls: "hn-line", text: `L${change.line}` });
+    row.createEl("code", { cls: "hn-before", text: change.before });
+    row.createSpan({ cls: "hn-arrow", text: "→" });
+    row.createEl("code", {
+      cls: removed ? "hn-after hn-removed" : "hn-after",
+      text: removed ? "（移除）" : change.after,
     });
-
-    const meta = row.createDiv({ cls: "hn-change-meta" });
-    meta.createSpan({
-      cls: "hn-line-number",
-      text: `第 ${change.line} 行`,
-    });
-    meta.createSpan({
-      cls: "hn-change-kind",
-      text: removed ? "移除重复标题" : "调整标题层级",
-    });
-
-    if (!removed) {
-      const levels = meta.createSpan({ cls: "hn-levels" });
-      levels.createSpan({ cls: "hn-level is-old", text: `H${change.fromLevel}` });
-      const arrow = levels.createSpan({ cls: "hn-level-arrow" });
-      setIcon(arrow, "arrow-right");
-      levels.createSpan({ cls: "hn-level is-new", text: `H${change.toLevel}` });
-    }
-
-    const comparison = row.createDiv({ cls: "hn-comparison" });
-    this.renderSource(comparison, "整理前", change.before, "is-before");
-    const arrow = comparison.createSpan({ cls: "hn-comparison-arrow" });
-    setIcon(arrow, "arrow-right");
-    this.renderSource(
-      comparison,
-      "整理后",
-      removed ? "此行将从笔记中移除" : change.after,
-      removed ? "is-after is-empty" : "is-after",
-    );
-  }
-
-  private renderSource(
-    container: HTMLElement,
-    label: string,
-    text: string,
-    cls: string,
-  ): void {
-    const source = container.createDiv({ cls: `hn-source ${cls}` });
-    source.createSpan({ cls: "hn-source-label", text: label });
-    source.createEl("code", { text });
-  }
-
-  private renderFooter(): void {
-    const footer = this.contentEl.createDiv({ cls: "hn-footer" });
-    const assurance = footer.createDiv({ cls: "hn-assurance" });
-    const undo = assurance.createSpan({ cls: "hn-assurance-icon" });
-    setIcon(undo, "undo-2");
-    assurance.createSpan({ text: "仅修改所列内容，一次撤销即可恢复" });
-
-    const actions = footer.createDiv({ cls: "hn-actions" });
-    const shortcuts = actions.createDiv({ cls: "hn-shortcuts" });
-    shortcuts.createEl("kbd", { text: "Enter" });
-    shortcuts.createSpan({ text: "确认" });
-    shortcuts.createEl("kbd", { text: "Esc" });
-    shortcuts.createSpan({ text: "取消" });
-
-    this.cancelButton = actions.createEl("button", {
-      text: "取消",
-      cls: "hn-cancel-button",
-      attr: { type: "button" },
-    });
-    this.cancelButton.addEventListener("click", () => this.close());
-
-    this.applyButton = actions.createEl("button", {
-      cls: "mod-cta hn-apply-button",
-      attr: {
-        type: "button",
-        "aria-keyshortcuts": "Enter",
-      },
-    });
-    const check = this.applyButton.createSpan({ cls: "hn-button-icon" });
-    setIcon(check, "check");
-    this.applyButton.createSpan({ text: "确认整理" });
-    this.applyButton.addEventListener("click", () => this.applyChanges());
   }
 
   private applyChanges(): void {
