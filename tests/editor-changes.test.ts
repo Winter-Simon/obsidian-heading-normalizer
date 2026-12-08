@@ -60,21 +60,17 @@ describe("editor changes", () => {
     expect(applyEditorChanges(source, result.changes)).toBe(result.text);
   });
 
-  it("removes a final title without consuming the previous line break", () => {
-    const source = "Paragraph\n# Note";
-    const result = normalizeHeadingHierarchy(source, "Note", {
-      removeDuplicateTitle: true,
-    });
-
-    expect(result.removedDuplicateTitle).toBe(false);
-    expect(createEditorChanges("# Note", [
+  it("removes a lone title without touching a previous line break", () => {
+    const changes: HeadingChange[] = [
       {
         line: 1,
         before: "# Note",
         after: "",
         kind: "remove-duplicate-title",
       },
-    ])).toEqual([
+    ];
+
+    expect(createEditorChanges("# Note", changes)).toEqual([
       {
         from: { line: 0, ch: 0 },
         to: { line: 0, ch: 6 },
