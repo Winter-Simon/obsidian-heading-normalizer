@@ -1,0 +1,216 @@
+/* Modal surface: softly translucent, while keeping the text plane highly legible. */
+.hn-modal-container .modal-bg {
+  background: rgba(12, 16, 24, 0.3);
+  backdrop-filter: blur(4px);
+}
+
+.hn-modal-shell {
+  max-width: min(760px, calc(100vw - 36px));
+  border: 1px solid color-mix(in srgb, var(--background-modifier-border) 72%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--modal-background, var(--background-primary)) 95%, transparent);
+  backdrop-filter: blur(18px) saturate(1.12);
+  box-shadow:
+    0 26px 72px rgba(0, 0, 0, 0.18),
+    0 3px 12px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.hn-modal-shell .modal-content {
+  padding: 0;
+}
+
+.hn-modal {
+  padding: 26px 28px 22px;
+  color: var(--text-normal);
+}
+
+.hn-modal h2 {
+  margin: 0 42px 8px 0;
+  font-size: var(--h2-size, 1.35rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.hn-modal p {
+  line-height: 1.65;
+}
+
+.hn-modal .hn-file-meta {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 4px 0 16px;
+  padding: 5px 10px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--background-secondary) 78%, transparent);
+  color: var(--text-muted);
+  font-size: var(--font-smaller);
+}
+
+.hn-modal .hn-summary-stats {
+  margin: 0 0 14px;
+  color: var(--text-normal);
+  font-size: var(--font-ui-medium);
+  font-weight: 550;
+}
+
+.hn-modal .hn-summary {
+  color: var(--text-muted);
+}
+
+.hn-modal .hn-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(48vh, 520px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 12px 0 16px;
+  padding: 2px 5px 2px 0;
+  scrollbar-gutter: stable;
+}
+
+.hn-modal .hn-change {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--background-secondary) 34%, var(--background-primary));
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.hn-modal .hn-change:hover {
+  border-color: var(--background-modifier-border-hover);
+  background: var(--background-secondary);
+}
+
+.hn-modal .hn-line-number {
+  color: var(--text-faint);
+  font-size: var(--font-smaller);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.hn-modal .hn-arrow {
+  color: var(--text-faint);
+  font-size: var(--font-ui-medium);
+  text-align: center;
+}
+
+.hn-modal .hn-change code {
+  display: block;
+  padding: 0;
+  overflow-wrap: anywhere;
+  background: transparent;
+  color: var(--text-normal);
+  font-family: var(--font-text);
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.hn-modal .hn-change-before code {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.hn-modal .hn-change-after {
+  min-width: 0;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+}
+
+.hn-modal .hn-change-after.is-removed {
+  background: var(--background-secondary);
+  color: var(--text-faint);
+  font-size: var(--font-smaller);
+  font-style: italic;
+}
+
+.hn-modal .hn-change-after.is-removed code {
+  color: var(--text-faint);
+  font-size: var(--font-smaller);
+  font-weight: 450;
+}
+
+.hn-modal .hn-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 72%, transparent);
+}
+
+.hn-modal .hn-actions button {
+  min-height: 36px;
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-weight: 600;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 140ms ease;
+}
+
+.hn-modal .hn-actions button:active {
+  transform: translateY(1px);
+}
+
+.hn-modal .hn-actions button:not(.mod-cta) {
+  border-color: var(--background-modifier-border);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+}
+
+.hn-modal .hn-actions button:not(.mod-cta):hover {
+  background: var(--background-modifier-hover);
+}
+
+.hn-modal .hn-actions button.mod-cta {
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+}
+
+@media (max-width: 560px) {
+  .hn-modal {
+    padding: 22px 18px 18px;
+  }
+
+  .hn-modal .hn-change {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 7px 9px;
+    padding: 10px;
+  }
+
+  .hn-modal .hn-arrow {
+    display: none;
+  }
+
+  .hn-modal .hn-change-after {
+    grid-column: 2;
+  }
+
+  .hn-modal .hn-change-after::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--text-faint);
+    content: "整理后";
+    font-size: 10px;
+    font-weight: 500;
+  }
+}
