@@ -1,7 +1,7 @@
 {
   "id": "obsidian-heading-normalizer",
   "name": "Heading Normalizer",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "minAppVersion": "1.5.0",
   "description": "Normalize heading levels in the active note while preserving heading text and numbering.",
   "author": "Winter-Simon",

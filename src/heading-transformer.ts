@@ -19,6 +19,10 @@ export interface HeadingNormalizationResult {
   changes: HeadingChange[];
 }
 
+export interface HeadingNormalizationOptions {
+  removeDuplicateTitle?: boolean;
+}
+
 interface SourceLine {
   text: string;
   eol: string;
@@ -64,7 +68,7 @@ function findBodyStart(lines: SourceLine[]): number {
   if (firstLine !== "---") return 0;
 
   for (let index = 1; index < lines.length; index += 1) {
-    if (lines[index].text.trim() === "---") return index + 1;
+    if (/^(?:---|\.\.\.)$/.test(lines[index].text.trim())) return index + 1;
   }
 
   // An unterminated frontmatter block is ambiguous; fail closed and leave it untouched.
@@ -136,9 +140,10 @@ function collectHeadings(lines: SourceLine[], startIndex: number): HeadingEntry[
       continue;
     }
 
-    const commentStart = line.indexOf("<!--");
-    if (commentStart >= 0) {
-      if (!line.slice(commentStart + 4).includes("-->")) {
+    const commentStart = line.match(/^ {0,3}<!--/);
+    if (commentStart) {
+      const commentIndex = line.indexOf("<!--");
+      if (!line.slice(commentIndex + 4).includes("-->")) {
         htmlBlock = { kind: "terminator", value: "-->" };
       }
       continue;
@@ -193,12 +198,21 @@ function renderHeading(parsed: ParsedHeading, level: number): string {
 export function normalizeHeadingHierarchy(
   source: string,
   filename: string,
+  options: HeadingNormalizationOptions = {},
 ): HeadingNormalizationResult {
   const lines = splitLines(source);
-  const headings = collectHeadings(lines, findBodyStart(lines));
+  const bodyStart = findBodyStart(lines);
+  const headings = collectHeadings(lines, bodyStart);
   const firstHeading = headings[0];
+  const isLeadingDocumentTitle =
+    firstHeading !== undefined &&
+    lines
+      .slice(bodyStart, firstHeading.index)
+      .every((line) => line.text.trim() === "");
   const removeIndex =
-    firstHeading?.parsed.level === 1 &&
+    options.removeDuplicateTitle !== false &&
+    isLeadingDocumentTitle &&
+    firstHeading.parsed.level === 1 &&
     filename.length > 0 &&
     firstHeading.parsed.headingText === filename
       ? firstHeading.index

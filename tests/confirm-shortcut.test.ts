@@ -7,6 +7,10 @@ describe("preview Enter confirmation shortcut", () => {
     isComposing: false,
     keyCode: 13,
     repeat: false,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
   };
 
   it("confirms when Enter is pressed in the preview", () => {
@@ -37,9 +41,12 @@ describe("preview Enter confirmation shortcut", () => {
     ).toBe(false);
   });
 
-  it("still confirms when the close or confirm button has focus", () => {
-    // Button focus does not change the key event predicate: the modal's
-    // capture listener runs before the browser's default button activation.
-    expect(shouldConfirmPreviewOnEnter(normalEnter)).toBe(true);
+  it("does not confirm when a modifier key is pressed", () => {
+    expect(
+      shouldConfirmPreviewOnEnter({ ...normalEnter, ctrlKey: true }),
+    ).toBe(false);
+    expect(
+      shouldConfirmPreviewOnEnter({ ...normalEnter, shiftKey: true }),
+    ).toBe(false);
   });
 });

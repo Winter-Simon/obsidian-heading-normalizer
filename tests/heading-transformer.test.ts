@@ -129,4 +129,41 @@ describe("normalizeHeadingHierarchy", () => {
     const source = "---\ntitle: Note\n## not a body heading\n";
     expect(normalizeHeadingHierarchy(source, "Note").text).toBe(source);
   });
+
+  it("does not remove a matching heading after substantive body content", () => {
+    const source = "An introduction that must stay.\n\n# Note\n## Chapter\n";
+    const result = normalizeHeadingHierarchy(source, "Note");
+
+    expect(result.text).toBe(source);
+    expect(result.removedDuplicateTitle).toBe(false);
+  });
+
+  it("can leave a duplicate document title in place when disabled", () => {
+    const source = "# Note\n### Chapter\n";
+    const result = normalizeHeadingHierarchy(source, "Note", {
+      removeDuplicateTitle: false,
+    });
+
+    expect(result.text).toBe(source);
+    expect(result.removedDuplicateTitle).toBe(false);
+  });
+
+  it("recognizes a leading document title after blank lines", () => {
+    const source = "\n# Note\n## Chapter\n";
+    expect(normalizeHeadingHierarchy(source, "Note").text).toBe("\n# Chapter\n");
+  });
+
+  it("supports YAML frontmatter terminated by three dots", () => {
+    const source = "---\ntitle: Note\n...\n## Chapter\n";
+    expect(normalizeHeadingHierarchy(source, "Note").text).toBe(
+      "---\ntitle: Note\n...\n# Chapter\n",
+    );
+  });
+
+  it("does not mistake an inline heading comment for an HTML block", () => {
+    const source = "## Chapter <!-- keep -->\n### Section\n";
+    expect(normalizeHeadingHierarchy(source, "Note").text).toBe(
+      "# Chapter <!-- keep -->\n## Section\n",
+    );
+  });
 });
