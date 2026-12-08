@@ -125,6 +125,27 @@ describe("normalizeHeadingHierarchy", () => {
     expect(result.removedDuplicateTitle).toBe(true);
   });
 
+  it("removes a duplicate title with a leading auto-number prefix", () => {
+    const source = "# 1 Note\n## Chapter\n### Section\n";
+    const result = normalizeHeadingHierarchy(source, "Note");
+
+    expect(result.text).toBe("# Chapter\n## Section\n");
+    expect(result.removedDuplicateTitle).toBe(true);
+  });
+
+  it("removes a duplicate title with a dotted auto-number prefix", () => {
+    const source = "# 1.1 Note\n## Chapter\n";
+    const result = normalizeHeadingHierarchy(source, "Note");
+
+    expect(result.text).toBe("# Chapter\n");
+    expect(result.removedDuplicateTitle).toBe(true);
+  });
+
+  it("keeps a numbered heading that does not match the filename", () => {
+    const source = "# 2 Some other title\n## Chapter\n";
+    expect(normalizeHeadingHierarchy(source, "Note").text).toBe(source);
+  });
+
   it("leaves an unterminated frontmatter block untouched", () => {
     const source = "---\ntitle: Note\n## not a body heading\n";
     expect(normalizeHeadingHierarchy(source, "Note").text).toBe(source);

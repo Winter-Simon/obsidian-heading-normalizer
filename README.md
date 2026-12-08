@@ -6,7 +6,7 @@ A small Obsidian plugin that normalizes heading levels in the active Markdown no
 
 - Operates only on the active Markdown note; it never scans or batch-edits the vault.
 - Treats the file name (without `.md`) as the document title.
-- Optionally removes the leading body heading when it is an ATX level-one heading (`#`) whose text exactly matches the file name and sits at the very start of the body, before any substantive content.
+- Optionally removes the leading body heading when it is an ATX level-one heading (`#`) whose text matches the file name (ignoring a leading auto-number prefix such as `1 ` or `1.1 `) and sits at the very start of the body, before any substantive content.
 - Finds the shallowest remaining ATX heading and shifts the hierarchy so that it becomes `#`.
 - Preserves relative level gaps. For example, `## / #### / ###` becomes `# / ### / ##`.
 - Preserves heading text, automatic numbering, punctuation, line endings, and all unrelated content.
@@ -20,7 +20,7 @@ Only ATX headings (`#` through `######`) are normalized in V1. Setext headings (
 
 ## Settings
 
-- **移除重复的文档标题** — Remove the leading body heading when it exactly matches the file name and precedes all body content. Enabled by default.
+- **移除重复的文档标题** — Remove the leading body heading when it matches the file name (ignoring a leading auto-number prefix such as `1 ` or `1.1 `) and precedes all body content. Enabled by default.
 
 ## Development
 

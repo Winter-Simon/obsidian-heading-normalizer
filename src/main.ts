@@ -84,7 +84,7 @@ class HeadingNormalizerSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("移除重复的文档标题")
       .setDesc(
-        "仅当正文首个一级标题与文件名完全相同，且标题前没有正文内容时移除。",
+        "正文首个一级标题与文件名相同（忽略开头的自动编号，如「1 」「1.1 」）且标题前没有正文内容时，将其移除。",
       )
       .addToggle((toggle) =>
         toggle

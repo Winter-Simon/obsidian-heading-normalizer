@@ -191,6 +191,18 @@ function renderHeading(parsed: ParsedHeading, level: number): string {
   return parsed.indent + "#".repeat(level) + parsed.separator + parsed.content;
 }
 
+const AUTO_NUMBER_PREFIX = /^\d+(?:\.\d+)*\.?\s+/;
+
+function stripAutoNumberPrefix(text: string): string {
+  return text.replace(AUTO_NUMBER_PREFIX, "");
+}
+
+function matchesFilename(headingText: string, filename: string): boolean {
+  return (
+    headingText === filename || stripAutoNumberPrefix(headingText) === filename
+  );
+}
+
 /**
  * Normalizes ATX heading levels while preserving all non-heading source text.
  * filename must be the file basename without its .md extension.
@@ -214,7 +226,7 @@ export function normalizeHeadingHierarchy(
     isLeadingDocumentTitle &&
     firstHeading.parsed.level === 1 &&
     filename.length > 0 &&
-    firstHeading.parsed.headingText === filename
+    matchesFilename(firstHeading.parsed.headingText, filename)
       ? firstHeading.index
       : -1;
 
