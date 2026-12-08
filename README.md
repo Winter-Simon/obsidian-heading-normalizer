@@ -30,6 +30,8 @@ npm test
 npm run build
 ```
 
+`npm test` also runs an integration suite against real sample notes placed in a local test vault at `../../Test Vaults/smart-workspace-test-vault` (skipped automatically when the vault is absent).
+
 The production build creates `main.js` in the project root.
 
 ## Install locally
