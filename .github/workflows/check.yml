@@ -1,0 +1,31 @@
+name: Check plugin
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Check that main.js is current
+        run: git diff --exit-code -- main.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: heading-normalizer
+          if-no-files-found: error
+          path: |
+            main.js
+            manifest.json
+            styles.css

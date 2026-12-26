@@ -4,7 +4,7 @@ import { normalizeHeadingHierarchy } from "../src/heading-transformer";
 describe("normalizeHeadingHierarchy", () => {
   it("removes a matching filename H1 and shifts the remaining hierarchy", () => {
     const source = "# My Note\n## Chapter\n#### Detail\n";
-    const result = normalizeHeadingHierarchy(source, "My Note");
+    const result = normalizeHeadingHierarchy(source, "My Note", { removeDuplicateTitle: true });
 
     expect(result.text).toBe("# Chapter\n### Detail\n");
     expect(result.removedDuplicateTitle).toBe(true);
@@ -13,7 +13,7 @@ describe("normalizeHeadingHierarchy", () => {
 
   it("normalizes remaining headings to H1 after removing the filename title", () => {
     const source = "# My Note\n### Chapter\n##### Detail\n";
-    const result = normalizeHeadingHierarchy(source, "My Note");
+    const result = normalizeHeadingHierarchy(source, "My Note", { removeDuplicateTitle: true });
     expect(result.text).toBe("# Chapter\n### Detail\n");
     expect(result.shiftBy).toBe(2);
   });
@@ -25,7 +25,7 @@ describe("normalizeHeadingHierarchy", () => {
 
   it("leaves a first H1 alone when it does not match the filename", () => {
     const source = "# Other title\n## Chapter\n";
-    const result = normalizeHeadingHierarchy(source, "My Note");
+    const result = normalizeHeadingHierarchy(source, "My Note", { removeDuplicateTitle: true });
     expect(result.text).toBe(source);
     expect(result.changed).toBe(false);
   });
@@ -119,15 +119,18 @@ describe("normalizeHeadingHierarchy", () => {
     expect(normalizeHeadingHierarchy(source, "Note").text).toBe(expected);
   });
 
-  it("removes a duplicate title even when it is the only heading", () => {
-    const result = normalizeHeadingHierarchy("# Note", "Note");
-    expect(result.text).toBe("");
-    expect(result.removedDuplicateTitle).toBe(true);
+  it("does not empty a note even when title removal is enabled", () => {
+    const result = normalizeHeadingHierarchy("# Note", "Note", { removeDuplicateTitle: true });
+    expect(result.text).toBe("# Note");
+    expect(result.removedDuplicateTitle).toBe(false);
   });
 
   it("removes a duplicate title with a leading auto-number prefix", () => {
     const source = "# 1 Note\n## Chapter\n### Section\n";
-    const result = normalizeHeadingHierarchy(source, "Note");
+    const result = normalizeHeadingHierarchy(source, "Note", {
+      removeDuplicateTitle: true,
+      matchNumberedTitle: true,
+    });
 
     expect(result.text).toBe("# Chapter\n## Section\n");
     expect(result.removedDuplicateTitle).toBe(true);
@@ -135,7 +138,10 @@ describe("normalizeHeadingHierarchy", () => {
 
   it("removes a duplicate title with a dotted auto-number prefix", () => {
     const source = "# 1.1 Note\n## Chapter\n";
-    const result = normalizeHeadingHierarchy(source, "Note");
+    const result = normalizeHeadingHierarchy(source, "Note", {
+      removeDuplicateTitle: true,
+      matchNumberedTitle: true,
+    });
 
     expect(result.text).toBe("# Chapter\n");
     expect(result.removedDuplicateTitle).toBe(true);
@@ -153,7 +159,7 @@ describe("normalizeHeadingHierarchy", () => {
 
   it("does not remove a matching heading after substantive body content", () => {
     const source = "An introduction that must stay.\n\n# Note\n## Chapter\n";
-    const result = normalizeHeadingHierarchy(source, "Note");
+    const result = normalizeHeadingHierarchy(source, "Note", { removeDuplicateTitle: true });
 
     expect(result.text).toBe(source);
     expect(result.removedDuplicateTitle).toBe(false);
@@ -165,13 +171,14 @@ describe("normalizeHeadingHierarchy", () => {
       removeDuplicateTitle: false,
     });
 
-    expect(result.text).toBe(source);
+    expect(result.text).toBe("# Note\n## Chapter\n");
     expect(result.removedDuplicateTitle).toBe(false);
   });
 
   it("recognizes a leading document title after blank lines", () => {
     const source = "\n# Note\n## Chapter\n";
-    expect(normalizeHeadingHierarchy(source, "Note").text).toBe("\n# Chapter\n");
+    expect(normalizeHeadingHierarchy(source, "Note", { removeDuplicateTitle: true }).text)
+      .toBe("\n# Chapter\n");
   });
 
   it("supports YAML frontmatter terminated by three dots", () => {

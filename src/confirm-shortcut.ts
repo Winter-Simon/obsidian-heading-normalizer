@@ -3,13 +3,15 @@ export function shouldConfirmPreviewOnEnter(
     KeyboardEvent,
     | "key"
     | "isComposing"
-    | "keyCode"
     | "repeat"
     | "altKey"
     | "ctrlKey"
     | "metaKey"
     | "shiftKey"
-  >,
+  > & {
+    // Some Windows IMEs signal candidate acceptance with 229 after composition ends.
+    readonly keyCode?: number;
+  },
 ): boolean {
   return (
     event.key === "Enter" &&

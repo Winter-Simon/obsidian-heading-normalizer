@@ -1,9 +1,9 @@
 {
-  "id": "obsidian-heading-normalizer",
+  "id": "heading-normalizer",
   "name": "Heading Normalizer",
-  "version": "0.2.0",
-  "minAppVersion": "1.5.0",
-  "description": "Normalize heading levels in the active note while preserving heading text and numbering.",
+  "version": "0.7.1",
+  "minAppVersion": "1.8.7",
+  "description": "Preview and normalize heading levels. Remove heading numbers or trim a title that repeats the file name.",
   "author": "Winter-Simon",
   "isDesktopOnly": false
 }

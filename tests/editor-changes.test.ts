@@ -9,35 +9,12 @@ import {
   type HeadingChange,
 } from "../src/heading-transformer";
 
-function applyEditorChanges(source: string, changes: HeadingChange[]): string {
-  const lines = source.split(/(\r\n|\r|\n)/);
-  const logicalLines: Array<{ text: string; eol: string }> = [];
-  for (let index = 0; index < lines.length; index += 2) {
-    logicalLines.push({ text: lines[index], eol: lines[index + 1] ?? "" });
-  }
-
-  for (const change of createEditorChanges(source, changes)) {
-    const line = change.from.line;
-    logicalLines[line].text = change.text;
-    if (change.to.line > line) logicalLines[line].eol = "";
-  }
-
-  return logicalLines
-    .filter((line, index) => {
-      const removal = changes.find(
-        (change) =>
-          change.kind === "remove-duplicate-title" && change.line - 1 === index,
-      );
-      return !removal;
-    })
-    .map((line) => line.text + line.eol)
-    .join("");
-}
+import { applyEditorChanges } from "./apply-edits";
 
 describe("editor changes", () => {
   it("creates local edits equivalent to the complete transformation", () => {
     const source = "# Note\r\n## Chapter\r\n#### Detail\r\n";
-    const result = normalizeHeadingHierarchy(source, "Note");
+    const result = normalizeHeadingHierarchy(source, "Note", { removeDuplicateTitle: true });
     const edits = createEditorChanges(source, result.changes);
 
     expect(edits).toEqual([
@@ -48,14 +25,25 @@ describe("editor changes", () => {
       },
       {
         from: { line: 1, ch: 0 },
-        to: { line: 1, ch: 10 },
-        text: "# Chapter",
+        to: { line: 1, ch: 2 },
+        text: "#",
       },
       {
         from: { line: 2, ch: 0 },
-        to: { line: 2, ch: 11 },
-        text: "### Detail",
+        to: { line: 2, ch: 4 },
+        text: "###",
       },
+    ]);
+    expect(applyEditorChanges(source, result.changes)).toBe(result.text);
+  });
+
+  it("combines a level change and number removal into one non-overlapping edit", () => {
+    const source = "### 1.1 Title\n";
+    const result = normalizeHeadingHierarchy(source, "Note", { removeHeadingNumberLines: [1] });
+
+    expect(result.text).toBe("# Title\n");
+    expect(createEditorChanges(source, result.changes)).toEqual([
+      { from: { line: 0, ch: 1 }, to: { line: 0, ch: 7 }, text: "" },
     ]);
     expect(applyEditorChanges(source, result.changes)).toBe(result.text);
   });
@@ -67,6 +55,7 @@ describe("editor changes", () => {
         before: "# Note",
         after: "",
         kind: "remove-duplicate-title",
+        fromLevel: 1,
       },
     ];
 
@@ -77,6 +66,23 @@ describe("editor changes", () => {
         text: "",
       },
     ]);
+  });
+
+  it.each([
+    "\uFEFF# Note\r\n## 🧪 Intro\r\n### Details",
+    "\uFEFF## Title\r\n### 数字",
+    "  ###\tChapter \n    ## code\r\n#### Next",
+    "---\r\ntags: [test]\r\n---\r\n# Note\r\n\r\n#### 1.1 Title\t ##",
+  ])("only replaces markers, preserving all other code units: %s", source => {
+    for (const startLevel of ["auto", 1, 2] as const) {
+      const result = normalizeHeadingHierarchy(source, "Note", { removeDuplicateTitle: true, startLevel });
+      expect(applyEditorChanges(source, result.changes)).toBe(result.text);
+    }
+  });
+
+  it("maps a cursor across the BOM and a removed first line", () => {
+    const { changes } = normalizeHeadingHierarchy("\uFEFF# Note\n## Intro", "Note", { removeDuplicateTitle: true });
+    expect(mapEditorPosition({ line: 1, ch: 4 }, changes)).toEqual({ line: 0, ch: 4 });
   });
 
   it("maps a cursor within shifted heading text", () => {
@@ -96,6 +102,7 @@ describe("editor changes", () => {
     const result = normalizeHeadingHierarchy(
       "# Note\n## Chapter\n#### Detail\n",
       "Note",
+      { removeDuplicateTitle: true },
     );
     const selections = mapEditorSelections(
       [

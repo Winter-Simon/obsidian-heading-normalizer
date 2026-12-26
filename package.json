@@ -1,17 +1,22 @@
 {
   "name": "obsidian-heading-normalizer",
-  "version": "0.2.0",
+  "version": "0.7.1",
+  "license": "MIT",
   "private": true,
-  "description": "Normalize Markdown heading hierarchy in the active Obsidian note.",
+  "description": "Normalize Markdown heading hierarchy and optionally remove heading number prefixes.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit && node esbuild.config.mjs production",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint . --max-warnings=0",
+    "check": "npm run lint && tsc -p tsconfig.tests.json && npm test && npm run build"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "obsidian": "^1.8.7",
     "typescript": "^5.8.3",
     "vitest": "^5.1.0"

@@ -1,0 +1,30 @@
+name: Bug report / 问题反馈
+description: Report a wrong edit, preview, or compatibility issue / 报告错误修改、预览或兼容性问题
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment / 使用环境
+      description: Obsidian and plugin versions, platform, theme, and other heading plugins / 应用和插件版本、系统、主题及其他标题插件
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce / 复现步骤
+      description: Include the file name, settings, command, and selected lines / 请注明文件名、设置、命令和选区
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Minimal Markdown example / 最小复现样例
+      description: Please remove private information / 请先去除隐私内容
+      render: markdown
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results / 预期和实际结果
+      description: Include the preview, text after applying, and undo behavior / 可附预览、应用后的文本和撤销结果
+    validations:
+      required: true

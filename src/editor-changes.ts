@@ -1,63 +1,68 @@
-import type {
-  EditorChange,
-  EditorPosition,
-  EditorSelection,
-} from "obsidian";
+import type { EditorChange, EditorPosition, EditorSelection } from "obsidian";
 import type { HeadingChange } from "./heading-transformer";
 
-export function createEditorChanges(
-  source: string,
-  changes: HeadingChange[],
-): EditorChange[] {
+function changedText(before: string, after: string) {
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < before.length - prefix && suffix < after.length - prefix &&
+    before[before.length - suffix - 1] === after[after.length - suffix - 1]
+  ) suffix++;
+  return {
+    start: prefix,
+    end: before.length - suffix,
+    text: after.slice(prefix, after.length - suffix),
+  };
+}
+
+export function createEditorChanges(source: string, changes: HeadingChange[]): EditorChange[] {
   const lineCount = source.split(/\r\n|\r|\n/).length;
-
-  return changes.map((change) => {
+  return changes.map(change => {
     const line = change.line - 1;
-    const removeFollowingBreak =
-      change.kind === "remove-duplicate-title" && line + 1 < lineCount;
-
+    if (change.kind === "remove-duplicate-title") {
+      return {
+        from: { line, ch: change.after.length }, // Leave any BOM in place.
+        to: line + 1 < lineCount
+          ? { line: line + 1, ch: 0 }
+          : { line, ch: change.before.length },
+        text: "",
+      };
+    }
+    if (change.kind === "remove-heading-number" || change.kind === "remove-duplicate-part" ||
+        (change.kind === "shift-level" &&
+          (change.removedNumberPrefix !== undefined || change.removedTitlePrefix !== undefined))) {
+      const edit = changedText(change.before, change.after);
+      return {
+        from: { line, ch: edit.start },
+        to: { line, ch: edit.end },
+        text: edit.text,
+      };
+    }
+    const ch = change.before.indexOf("#");
     return {
-      from: { line, ch: 0 },
-      to: removeFollowingBreak
-        ? { line: line + 1, ch: 0 }
-        : { line, ch: change.before.length },
-      text: change.kind === "remove-duplicate-title" ? "" : change.after,
+      from: { line, ch },
+      to: { line, ch: ch + change.fromLevel },
+      text: "#".repeat(change.toLevel),
     };
   });
 }
 
-export function mapEditorPosition(
-  position: EditorPosition,
-  changes: HeadingChange[],
-): EditorPosition {
-  let line = position.line;
-  let ch = position.ch;
-  const removed = changes.find(
-    (change) => change.kind === "remove-duplicate-title",
-  );
+export function mapEditorPosition(position: EditorPosition, changes: HeadingChange[]): EditorPosition {
+  let { line, ch } = position;
+  const shifted = changes.find(change => change.line === line + 1 && change.kind !== "remove-duplicate-title");
+  if (shifted) {
+    const edit = changedText(shifted.before, shifted.after);
+    if (ch >= edit.end) ch += edit.text.length - (edit.end - edit.start);
+    else if (ch > edit.start) ch = edit.start + Math.min(ch - edit.start, edit.text.length);
+  }
 
+  const removed = changes.find(change => change.kind === "remove-duplicate-title");
   if (removed) {
-    const removedLine = removed.line - 1;
-    if (line === removedLine) {
-      ch = 0;
-    } else if (line > removedLine) {
-      line -= 1;
-    }
+    if (line === removed.line - 1) ch = Math.min(ch, removed.after.length);
+    if (line === removed.line) ch += removed.after.length;
+    if (line >= removed.line) line--;
   }
-
-  const shifted = changes.find(
-    (change) =>
-      change.kind === "shift-level" && change.line - 1 === position.line,
-  );
-  if (shifted && position.line !== (removed?.line ?? 0) - 1) {
-    const oldPrefixLength = headingPrefixLength(shifted.before);
-    const newPrefixLength = headingPrefixLength(shifted.after);
-    ch =
-      ch >= oldPrefixLength
-        ? Math.max(0, ch + newPrefixLength - oldPrefixLength)
-        : Math.min(ch, newPrefixLength);
-  }
-
   return { line, ch };
 }
 
@@ -65,12 +70,8 @@ export function mapEditorSelections(
   selections: EditorSelection[],
   changes: HeadingChange[],
 ): EditorSelection[] {
-  return selections.map((selection) => ({
-    anchor: mapEditorPosition(selection.anchor, changes),
-    head: mapEditorPosition(selection.head, changes),
+  return selections.map(({ anchor, head }) => ({
+    anchor: mapEditorPosition(anchor, changes),
+    head: mapEditorPosition(head, changes),
   }));
-}
-
-function headingPrefixLength(line: string): number {
-  return line.match(/^( {0,3}#{1,6}[ \t]*)/)?.[0].length ?? 0;
 }
